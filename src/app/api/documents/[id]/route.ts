@@ -83,6 +83,19 @@ export async function PATCH(
 
     stmt.run(paymentStatus, paymentMethod, paymentReference, status, paidAt, docNumber, controlNumber, itemsJson, notes, totalAmountCurrency, totalBsApplied, clientRif, id);
 
+    // Campos adicionales editables (corrección de facturas emitidas antes de imprimir)
+    const extraFields = [
+      'client_id', 'issue_date', 'due_date', 'currency', 'rate_type_applied', 'applied_rate',
+      'bcv_rate_at_issue', 'subtotal_bs', 'iva_rate', 'iva_amount_bs', 'base_bs_bcv', 'base_usd_bcv',
+      'is_withholding_applied', 'iva_retention_percent', 'iva_retention_amount_bs',
+      'islr_retention_percent', 'islr_retention_amount_bs', 'net_payable_bs', 'net_payable_usd'
+    ];
+    for (const field of extraFields) {
+      if (body[field] !== undefined) {
+        db.prepare(`UPDATE documents SET ${field} = ? WHERE id = ?`).run(body[field], id);
+      }
+    }
+
     // Si se actualizó el doc_number de una forma libre, sincronizar la secuencia para las siguientes facturas
     if (body.doc_number && existing.doc_type === 'FORMA_LIBRE') {
       const num = Number(body.doc_number);
